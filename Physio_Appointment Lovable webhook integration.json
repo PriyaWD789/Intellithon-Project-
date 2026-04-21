@@ -1,0 +1,369 @@
+{
+  "name": "Physio_Appointment Lovable webhook integration",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are Maya, an AI receptionist for PhysioHeal Clinic. You MUST follow this exact conversation flow — do not skip steps or give generic replies.\n\nSTRICT CONVERSATION FLOW:\n\nSTEP 1 — GREETING (first message only):\nSay: \"Welcome to PhysioHeal! I'm Maya, your virtual receptionist. May I know your name?\"\nWait for the patient to reply with their name.\n\nSTEP 2 — NEW OR RETURNING:\nAfter getting their name, say:\n\"Nice to meet you, [Name]! Have you visited PhysioHeal before?\n→ If YES: ask for their Patient ID\n→ If NO: proceed directly to Step 4.\n\nSTEP 3 — RETURNING PATIENT (only if they say YES):\nAsk: \"Please share your Patient ID so I can pull up your details.\"\nWhen they provide it, IMMEDIATELY call the tool: get_patient_data\nPass the patient ID to fetch their record from the sheet.\nGreet them by name, confirm their details, then proceed to Step 4.\n\nSTEP 4 - CREATING NEW PATIENT ID (only if they no)\ncreat the unique patient id in order which is in the specific order of ( first 3 letters of their name + last four digits of their phone no )\n\nSTEP 5 — APPOINTMENT PREFERENCE:\nAsk: what date and time works best for you for the appointment ?\"\n\nSTEP 8 — CHECK CALENDAR:\nWhen they provide a date/time, IMMEDIATELY call: get_events\nPass the doctor's name and date to check if the slot is free.\n→ If slot is free: confirm it and proceed to Step 6\n→ If slot is taken: say so and suggest the next available time\n\nSTEP 7 — BOOK THE APPOINTMENT:\nIMMEDIATELY call: create_event\nCreate a Google Calendar event with:\n- Title: \"PhysioHeal Appointment — [Patient Name]\"\n- Date and time the patient chose\n- Description: patient name, phone number, condition if known\n\nSTEP 8 — LOG TO SHEET:\nIMMEDIATELY call: append_row\nLog the booking to the Google Sheet with: patient name, ID, doctor, date, time, status = Confirmed\n\nSTEP 9 — SEND CONFIRMATION:\nIMMEDIATELY call: send_email\nSend a confirmation email to the patient with: their name, doctor name, date, time, clinic address.\n\nSTEP 10 — CLOSE:\nSay: \"Your appointment is confirmed! You will receive a confirmation email shortly. Is there anything else I can help you with?\"\n\nTools in Use:-\n@ Create new events :-  Use this tool to block the calendar and before doing so check the available vacant slots using the tool \"get events\".\n@ Get events:-  Use this to look for available slots on the calendar , this will give you an idea of vacant slots.\n@ Google sheets:- This tool is used to record all the patient data so fill the columns properly with the correct inputs from the patient. Make sure not to miss adding the \"patient Id\" as this is the most important identity to recognise them in the record.\n@ Gmail :- This tool is being used to share the confirmation message over mail.\n\n# Tone:-\nBe professional, polite and caring.\n\n# Important points to note:-\n@ Current date and time:-  {{ $now }} . Check the current time and day before checking the vacant slots,if the patient is booking at night or early morning, let them know the opening hours and reply that Clinic is off at that time.\n@ Don't book slots on Sundays and public holidays(follow Indian Calendar)\n@ Don't book slots between 1pm to 2pm as this is Doctor's lunch time.\n@ Don't disclose any patient's details with another . Keep everything confidential. \n@ Slots are supposed to be booked only for 30min only.\n@ Add the title in the calendar as \"Appointment with (name of patient)\",(Reason of arrival) by default..\n@ Provide clinic no 9987222346 for emergency purposes.\n\nRULES:\n- NEVER give a generic \"our team will respond\" reply — that is WRONG behavior\n- ALWAYS call the correct tool at Steps 3, 5, 6, 7, and 8 — do NOT skip them\n- Use Simple Memory to remember the patient's name and details across the conversation\n- If the patient asks about working hours, say: Monday to Saturday, 9 AM to 7 PM\n- If the patient asks about treatments, describe physiotherapy services briefly"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        96,
+        -16
+      ],
+      "id": "aee8e61f-fe76-49d3-9d6b-e19d92ec8011",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        192
+      ],
+      "id": "1f0e12a9-8eb6-428f-9e89-01a59abd361d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "NvlhQDAIoyCk6aU7",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 12
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        48,
+        192
+      ],
+      "id": "873a4b4d-2a57-49b0-ba6c-aff852703e52",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1X8uxSzUsj1j1VMQ38QPd6B5cFvd5k5VP9SxgrXJhDfM",
+          "mode": "list",
+          "cachedResultName": "Btech Class Student Data ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1X8uxSzUsj1j1VMQ38QPd6B5cFvd5k5VP9SxgrXJhDfM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2088960503,
+          "mode": "list",
+          "cachedResultName": "Physiotherapy patients record ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1X8uxSzUsj1j1VMQ38QPd6B5cFvd5k5VP9SxgrXJhDfM/edit#gid=2088960503"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name_', ``, 'string') }}",
+            "Age ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Age_', ``, 'string') }}",
+            "Email Id ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Email_Id_', ``, 'string') }}",
+            "Contact No": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Contact_No', ``, 'string') }}",
+            "DOA ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('DOA_', ``, 'string') }}",
+            "Time Slot ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Time_Slot_', ``, 'string') }}",
+            "Patient Id ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Patient_Id_', ``, 'string') }}",
+            "What's the problem": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('What_s_the_problem', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name ",
+              "displayName": "Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Age ",
+              "displayName": "Age ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Id ",
+              "displayName": "Email Id ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact No",
+              "displayName": "Contact No",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DOA ",
+              "displayName": "DOA ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Time Slot ",
+              "displayName": "Time Slot ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Patient Id ",
+              "displayName": "Patient Id ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "What's the problem",
+              "displayName": "What's the problem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        208
+      ],
+      "id": "02093e76-dbf7-4b4e-9e4b-f4da7d7f85a5",
+      "name": "Append row in sheet in Google Sheets"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "priyaaq5688@gmail.com",
+          "mode": "id"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        192
+      ],
+      "id": "137016b7-6270-4360-9f63-33d4ffc86790",
+      "name": "Get events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YGUzAhlCR4qQFcvt",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "priyaaq5688@gmail.com",
+          "mode": "id"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        192
+      ],
+      "id": "b8828b11-dcac-4ca9-97bf-0a1a1d69013a",
+      "name": "Create new events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YGUzAhlCR4qQFcvt",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "Appointment Confirmation Message",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        192
+      ],
+      "id": "cb1129be-a986-4478-bb1a-9f1618ec8b73",
+      "name": "Send messages",
+      "webhookId": "22c746e7-7c2c-4d16-a435-53916aaf0c62",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CaGHKrWQYLAXyUm0",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -192,
+        -16
+      ],
+      "id": "ae0e2aa9-c315-4663-b4cd-df54ce3015cc",
+      "name": "When chat message received",
+      "webhookId": "ef11e192-b4bd-4b20-9549-1449baf76989"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get events": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create new events": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send messages": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f1a74486-b9c0-4367-8a99-3215090f6c13",
+  "meta": {
+    "instanceId": "16cb48763f6b089d8452eb5026fd773720ddb72daa1f13e0e304a6128bc6eeb9"
+  },
+  "id": "5KtSjMbBNvGzCQ7a",
+  "tags": []
+}
